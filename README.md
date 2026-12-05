@@ -49,6 +49,8 @@ python -m src.pose train; python -m src.pose val   # caché de detecciones y pos
 python scripts/dev_zonas.py; python scripts/dev_reentrenar.py   # decisiones en DEV (150 imágenes de train)
 python scripts/final_v2.py                 # v2: ajuste con todo train y evaluación ÚNICA en val -> results/metrics/compare_v2.json
 python -m src.video entrada.mp4 results/video/salida.mp4   # video anotado (v2)
+python scripts/anotar_video.py data/videos/Clip3.mp4 data/splits/anotaciones_video.csv   # anotación manual en video (docs/videos.md)
+python -m src.compare_video data/videos data/splits/anotaciones_video.csv                # manual vs automático en video
 streamlit run app.py                       # plataforma web
 
 pytest tests -q                            # 24 pruebas
