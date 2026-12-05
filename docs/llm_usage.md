@@ -30,7 +30,7 @@ Herramienta: **Claude Code** (Anthropic, modelo Claude Sonnet 5.5) dentro de VS 
 | 2 | a confirmar | a confirmar |
 | 3 | a confirmar | a confirmar |
 | 4 | a confirmar | a confirmar |
-| 5 - @Yohan205 | Yohan confirmó que revisó el módulo y puede explicarlo. Pruebas pendientes: `pytest` no está instalado y `pip install -r requirements.txt` falló por falta de acceso DNS. | Se copiaron los 13 archivos indicados por PROMPT_5 sin modificar su contenido. Se pidió a Codex ejecutar PROMPT_5 y explicar detector, pose, zonas y video. |
+| 5 - @Yohan205 | Yohan confirmó que revisó el módulo y puede explicarlo. Pruebas específicas: `tests/test_zones.py tests/test_zones_pose.py -q`, 7 passed en 1.26 s con `.venv`. La suite completa no superó la recolección porque falta `pandas` en `.venv`; intentar instalarlo falló por DNS. | Se copiaron los 13 archivos indicados por PROMPT_5 sin modificar su contenido. Se pidió a Codex ejecutar PROMPT_5 y explicar detector, pose, zonas y video. |
 | 6 | a confirmar | a confirmar |
 
 ## Añadido en la v2 del Examen 3 (4 dic 2026)
