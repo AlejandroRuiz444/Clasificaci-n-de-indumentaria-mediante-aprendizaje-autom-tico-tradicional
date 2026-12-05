@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Examen 3 - Integración de aprendizaje profundo para inspección de indumentaria</title>
+<style>
+@page { size: A4; margin: 16mm 15mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1a1a1a; }
+h1 { font-size: 16pt; color: #0b3d6b; margin: 0 0 2px; }
+h2 { font-size: 11.5pt; color: #0b3d6b; border-bottom: 1px solid #c9d6e2; margin: 12px 0 4px; page-break-after: avoid; }
+.meta { font-size: 8.8pt; color: #444; margin-bottom: 6px; }
+.pend { background: #fff3cd; padding: 0 3px; }
+.warn { background: #fdecea; border-left: 3px solid #c0392b; padding: 4px 8px; margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 5px 0; font-size: 8.6pt; page-break-inside: avoid; }
+th, td { border: 1px solid #b8c4d0; padding: 2px 5px; text-align: left; vertical-align: top; }
+th { background: #e8eef5; }
+img { max-width: 100%; }
+.fig { text-align: center; font-size: 8.2pt; color: #333; page-break-inside: avoid; }
+ul { margin: 3px 0; padding-left: 18px; } li { margin: 1px 0; }
+code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f1f3f5; padding: 0 2px; }
+.sp { page-break-before: always; }
+</style></head><body>
+
+<h1>Integración de una red neuronal profunda para inspección de indumentaria</h1>
+<div class="meta">Visión por Computador · Ingeniería Electrónica · 2026-2 · Examen 3<br>
+Integrantes: <span class="pend">[completar: los seis nombres]</span><br>
+Repositorio: <span class="pend">[URL]</span> · Versión: etiqueta <code>examen-3</code> (se conserva <code>examen-2</code>) · Video: <span class="pend">[URL YouTube no listado]</span></div>
+
+<div class="warn"><b>Aviso sobre el alcance de la evaluación.</b> La comparación cuantitativa de este informe se hizo sobre <b>imágenes de prueba del dataset</b> (200 imágenes <code>val</code>), no sobre videos, y las regiones "manuales" son las <b>cajas anotadas por los autores del dataset</b>, no anotadas por el equipo. El sistema procesa video y se verificó con un clip sintético, pero la evaluación sobre videos propios anotados a mano está <b>pendiente</b>.</div>
+
+<h2>1. Objetivo y alcance</h2>
+<p>Integrar el clasificador tradicional del Examen 2 con una red neuronal profunda preentrenada que localiza personas, para analizar su indumentaria por zonas (cabeza: casco; torso: chaleco; pies: botas) y señalar posibles ausencias para revisión de un supervisor. <b>Reconocer la apariencia de una prenda no certifica su capacidad de protección ni garantiza el cumplimiento de normas.</b> Condiciones: una cámara fija o móvil con personas de cuerpo mayormente visible, procesamiento en CPU; se excluyen guantes y gafas por ser demasiado pequeños para obtenerlos de la caja de una persona.</p>
+
+<h2>2. Arquitectura y método</h2>
+<ul>
+<li><b>DNN:</b> YOLOX (entrenado en COCO, <code>object_detection_yolox_2022nov.onnx</code> de OpenCV Zoo, Apache-2.0, 35,9 MB) ejecutado con <code>cv2.dnn</code> en CPU; se usa solo la clase <i>person</i>. <b>La DNN no clasifica prendas</b>: solo localiza. Validada contra las cajas <i>Person</i> anotadas de 60 imágenes: recall 0,79 y precisión 0,96 (IoU ≥ 0,5).</li>
+<li><b>Regiones de interés (v2, adaptativas):</b> sobre la caja de cada persona se ejecuta <b>RTMPose-m</b> (17 puntos COCO, <code>rtmlib</code> 0.0.16, Apache-2.0), una segunda red preentrenada que solo localiza articulaciones. Cada zona se ancla a esos puntos: cabeza = caja de los puntos de la cara, torso = caja de hombros y caderas, pies = un cuadrado por tobillo de lado igual a la espinilla. La posición de la caja anotada respecto a cada ancla es la mediana de 1 380, 1 375 y 2 042 casos de <b>imágenes de entrenamiento</b>. Si faltan puntos visibles, la zona cae a las proporciones fijas de la v1 (1 de 1 479 casos).</li>
+<li><b>Conexión con el clasificador tradicional:</b> cada zona se recorta y la clasifica el SVM del Examen 2 (HOG + HSV + PCA + SVM RBF); el máximo de la puntuación de decisión se toma solo entre las clases de la zona (cabeza: <code>helmet/no_helmet</code>; torso: <code>vest/no_vest</code>; pies: <code>boots/no_boots</code>). En la v2 el SVM se <b>reentrena</b> añadiendo 4 688 recortes de zonas automáticas de <code>train</code>, etiquetados con la caja anotada que cubren (cobertura ≥ 0,5), para parecerse a lo que recibe en el despliegue. Sigue siendo clasificación tradicional.</li>
+<li><b>Diseño de la comparación:</b> casos = cajas anotadas de esas seis clases cuyo centro cae dentro de una persona anotada, en las 200 imágenes <code>val</code> (1 589 casos); estas imágenes no se usaron para entrenar ni para ajustar zonas. <i>Manual</i>: se clasifica el recorte de la caja anotada. <i>Automático</i>: se detecta a la persona (se acepta la detección con IoU ≥ 0,5 sobre la persona anotada) y se clasifica la zona derivada.</li>
+</ul>
+
+<h2>3. Proceso de integración</h2>
+<ul>
+<li><b>Decisiones.</b> Elegir YOLOX (Apache-2.0, sin GPU, sin instalar un framework) en lugar de la biblioteca de Ultralytics (AGPL-3.0); en la v2, reentrenar el SVM con recortes de zonas automáticas (sigue siendo tradicional); usar RTMPose (Apache-2.0) para anclar las zonas; restringir la clasificación a las clases de cada zona para que el SVM no pueda decir "chaleco" sobre una cabeza.</li>
+<li><b>Dificultades.</b> No se pudieron descargar videos con licencia libre de forma automática (el sitio consultado bloquea la descarga programática), y la anotación manual sobre video requiere trabajo humano; por eso la comparación se hizo sobre imágenes con anotaciones existentes. La IoU no sirve para evaluar la franja de pies (abarca ambas botas, IoU mediano 0,20 por construcción), así que el error de localización se mide con la <b>cobertura</b> de la caja anotada (≥ 0,5).</li>
+<li><b>Verificaciones.</b> Pruebas automáticas de zonas, zonas por pose y cobertura (24 pruebas en total); el detector se validó contra anotaciones; las cifras salen de <code>results/metrics/compare.json</code>.</li>
+<li><b>Contribuciones individuales:</b> <span class="pend">[completar con enlaces a commits/PR]</span> · <b>LLMs:</b> el código se generó con Claude Code y se registró en <code>docs/llm_usage.md</code> junto con los errores corregidos.</li>
+</ul>
+
+<h2>4. Resultados comparativos</h2>
+<table><tr><th>Regiones (1 589 casos, 200 imágenes val)</th><th>Accuracy</th><th>macro-F1</th></tr>
+<tr><td>Manuales (cajas anotadas)</td><td>0,897</td><td><b>0,875</b></td></tr>
+<tr><td>v1: YOLOX + zonas fijas, SVM del Examen 2</td><td>0,594</td><td>0,634</td></tr>
+<tr><td>YOLOX + zonas fijas, SVM reentrenado</td><td>0,629</td><td>0,659</td></tr>
+<tr><td>YOLOX + zonas por pose, SVM del Examen 2</td><td>0,783</td><td>0,765</td></tr>
+<tr><td><b>v2: YOLOX + zonas por pose + SVM reentrenado</b></td><td>0,811</td><td><b>0,802</b></td></tr></table>
+<table><tr><th>Clase (zona)</th><th>F1 manual</th><th>F1 v1</th><th>F1 v2</th><th>Ejemplos</th></tr>
+<tr><td>helmet (cabeza)</td><td>0,93</td><td>0,70</td><td>0,89</td><td>285</td></tr><tr><td>no_helmet (cabeza)</td><td>0,88</td><td>0,55</td><td>0,77</td><td>177</td></tr>
+<tr><td>vest (torso)</td><td>0,96</td><td>0,92</td><td>0,92</td><td>339</td></tr><tr><td>no_vest (torso)</td><td>0,88</td><td>0,81</td><td>0,78</td><td>130</td></tr>
+<tr><td>boots (pies)</td><td>0,91</td><td>0,45</td><td>0,88</td><td>481</td></tr><tr><td>no_boots (pies)</td><td>0,70</td><td>0,37</td><td>0,59</td><td>177</td></tr></table>
+<div class="fig"><img src="../results/figures/confusion_manual.png" style="width:48%"> <img src="../results/figures/confusion_auto.png" style="width:48%"><br>Figura 1. Matrices de confusión con regiones manuales (izquierda) y automáticas v1 (derecha); la v2 está en <code>results/figures/confusion_auto_v2.png</code>. La columna <i>sin_deteccion</i> agrupa las personas no detectadas.</div>
+<p><b>Origen de los errores en la v2</b> (1 589 casos): 1 026 (64,6 %) aciertos con la zona cubierta; 335 (21,1 %) con la zona cubriendo menos de la mitad de la caja anotada (<i>error de localización</i>, sobre todo en pies: cobertura mediana 0,58); 118 (7,4 %) <i>errores del clasificador</i> con la zona bien cubierta; 110 (6,9 %) personas sin detectar. En la v1 eran 768, 315, 396 y 110. Con regiones manuales el SVM falla en 164 casos (10,3 %), el mínimo atribuible al clasificador.</p>
+<p><b>Cómo se decidió.</b> Las decisiones se tomaron en 150 imágenes de <code>train</code> apartadas, con un SVM que no las veía: zonas fijas 0,613 → pose 0,746 → pose + SVM reentrenado 0,803. Se descartaron bajar el umbral del detector (efecto mínimo) y la detección por teselas 2×2 (recupera 15 personas pequeñas pero el macro-F1 baja a 0,794 y tarda 5 veces más). Luego se ajustó con todo <code>train</code> y se evaluó <b>una vez</b> en <code>val</code>. La v1 ya se había evaluado en <code>val</code> antes (0,634, reproducido exacto), así que <code>val</code> no es virgen para el proyecto aunque ninguna decisión de la v2 usó esos datos. El SVM reentrenado obtiene 0,767 de macro-F1 sobre los recortes del Examen 2 frente a 0,773 del original, es decir, casi no cambia.</p>
+<p><b>Tiempo de procesamiento</b> (CPU AMD Ryzen 9 270, 16 núcleos, Windows 11, Python 3.13, OpenCV 4.13, ONNX Runtime 1.25, sin GPU; mediana): detector 200 ms por imagen, <b>pose 21 ms por persona</b>, características 1,6 ms y SVM 2,5 ms por zona. Por fotograma con una persona ≈ 235 ms (≈ 4 fotogramas/s); el detector concentra casi todo el tiempo.</p>
+
+<h2>5. Conclusiones</h2>
+<ul>
+<li><b>Efecto de la integración:</b> pasar de regiones manuales a automáticas baja el macro-F1 de 0,875 a 0,802 con la v2 (0,634 con la v1). No es mejora: es el costo de automatizar la localización. Las dos correcciones de la v2 aportan casi todo: las zonas por pose (0,634 → 0,765) y reentrenar el SVM con recortes parecidos a los del despliegue (+0,04).</li>
+<li><b>Las botas pasaron de F1 0,45 a 0,88</b> al separar un recorte por tobillo; antes la franja abarcaba ambas botas y suelo. <b><code>no_boots</code> sigue débil</b> (0,59) y la cobertura de pies es baja (0,58). El torso ya funcionaba y no cambia (<code>no_vest</code> baja de 0,81 a 0,78, una diferencia pequeña con solo 130 ejemplos).</li>
+<li><b>Limitaciones:</b> evaluación sobre imágenes y no sobre videos; regiones manuales de terceros; 110 personas pequeñas y lejanas sin detectar (la detección por teselas no mejoró el resultado final); las zonas por pose dependen de que RTMPose vea los puntos; los recortes de reentrenamiento se etiquetan con anotaciones del dataset; guantes y gafas excluidos; sin seguimiento temporal.</li>
+<li><b>Mejoras posibles:</b> mejorar <code>no_boots</code> con más ejemplos o recortes por pie, suavizado temporal sobre el video, un detector más sensible a personas pequeñas sin perder precisión, y evaluar con videos propios anotados a mano.</li>
+</ul>
+
+<h2 class="sp">6. Referencias y enlaces</h2>
+<ul>
+<li>Repositorio: <span class="pend">[URL]</span> · versiones <code>examen-2</code> y <code>examen-3</code> · Video: <span class="pend">[URL YouTube no listado]</span></li>
+<li>Pesos del detector: https://github.com/opencv/opencv_zoo/raw/main/models/object_detection_yolox/object_detection_yolox_2022nov.onnx (SHA-256 <code>c5c2d13e…8998063</code>, 35 858 002 bytes), Apache-2.0. YOLOX: https://github.com/Megvii-BaseDetection/YOLOX (Apache-2.0). OpenCV Zoo: https://github.com/opencv/opencv_zoo (Apache-2.0).</li>
+<li>Datos: Ultralytics Construction-PPE Dataset, Ultralytics team, noviembre 2026, CC BY 4.0. https://docs.ultralytics.com/datasets/detect/construction-ppe</li>
+<li>Material de prueba: las 200 imágenes <code>val</code> del dataset anterior; instrucciones para obtenerlas en <code>README.md</code>. Procedimiento para reproducir la comparación: <code>python -m src.zones</code> y <code>python -m src.compare</code>.</li>
+<li>Herramientas: Python 3.13, OpenCV 4.13, scikit-learn 1.5.2, scikit-image 0.26, NumPy 2.4.4; Claude Code (Anthropic) como asistente de programación.</li>
+</ul>
+</body></html>

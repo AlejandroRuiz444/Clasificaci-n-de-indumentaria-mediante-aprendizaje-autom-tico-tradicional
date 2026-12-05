@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Examen 2 - Clasificación de indumentaria con aprendizaje automático tradicional</title>
+<style>
+@page { size: A4; margin: 16mm 15mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1a1a1a; }
+h1 { font-size: 16pt; color: #0b3d6b; margin: 0 0 2px; }
+h2 { font-size: 11.5pt; color: #0b3d6b; border-bottom: 1px solid #c9d6e2; margin: 12px 0 4px; page-break-after: avoid; }
+.meta { font-size: 8.8pt; color: #444; margin-bottom: 6px; }
+.pend { background: #fff3cd; padding: 0 3px; }
+table { border-collapse: collapse; width: 100%; margin: 5px 0; font-size: 8.6pt; page-break-inside: avoid; }
+th, td { border: 1px solid #b8c4d0; padding: 2px 5px; text-align: left; vertical-align: top; }
+th { background: #e8eef5; }
+img { max-width: 100%; }
+.fig { text-align: center; font-size: 8.2pt; color: #333; page-break-inside: avoid; }
+ul { margin: 3px 0; padding-left: 18px; } li { margin: 1px 0; }
+code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f1f3f5; padding: 0 2px; }
+.sp { page-break-before: always; }
+</style></head><body>
+
+<h1>Clasificación de indumentaria de seguridad con aprendizaje automático tradicional</h1>
+<div class="meta">Visión por Computador · Ingeniería Electrónica · 2026-2 · Examen 2<br>
+Integrantes: <span class="pend">[completar: los seis nombres]</span><br>
+Repositorio: <span class="pend">[URL]</span> · Versión: etiqueta <code>examen-2</code> · Video: <span class="pend">[URL YouTube no listado]</span></div>
+
+<h2>1. Objetivo y alcance</h2>
+<p>Se construyó un clasificador tradicional (HOG + histograma de color HSV + SVM) que reconoce, a partir de recortes de imagen ya delimitados, diez categorías: <code>helmet, vest, boots, gloves, goggles</code> y sus versiones de ausencia <code>no_helmet, no_vest, no_boots, no_gloves, no_goggle</code> (región visible sin el equipo). La aplicación prevista es apoyar la revisión de un supervisor señalando posibles incumplimientos de indumentaria de seguridad en obra. <b>Reconocer la apariencia de una prenda no certifica su capacidad de protección ni garantiza el cumplimiento de normas.</b></p>
+<p>Condiciones de funcionamiento: entrada = recorte de una sola prenda o región; no localiza personas (eso se aborda en el Examen 3); entrenado con imágenes de obras y talleres del dataset, por lo que no se garantiza desempeño en otros entornos, resoluciones o cámaras.</p>
+
+<h2>2. Datos y método</h2>
+<p><b>Datos.</b> Ultralytics Construction-PPE (CC BY 4.0): 1 000 imágenes y 14 863 cajas en formato YOLO, con 800 imágenes de entrenamiento y 200 de validación oficiales. Se excluyeron <code>Person</code> y <code>forklift</code> (no son prendas) y cada caja se recortó: <b>12 072 recortes</b> de 990 imágenes (9 665 en entrenamiento, 2 407 en prueba). La clase menos frecuente en prueba, <code>no_goggle</code>, tiene 82 recortes de 56 imágenes. No hay imágenes idénticas entre ambas particiones (SHA-256); no se buscaron casi-duplicados.</p>
+<p><b>Partición sin fuga.</b> Cada recorte lleva el identificador de su imagen original (<code>group_id</code>) y todos los recortes de una imagen están en una sola partición; una prueba automática lo verifica y se comprobó que detecta una fuga fabricada. Se conservó la partición oficial: las 200 imágenes de validación se usan como <b>prueba</b> y se evaluaron una sola vez; la selección del modelo se hizo con validación cruzada agrupada (<code>GroupKFold</code>, 5 pliegues) sobre las 800 de entrenamiento.</p>
+<p><b>Preprocesamiento y características.</b> Cada recorte se lleva a 128×128 conservando la proporción (relleno gris). HOG (9 orientaciones, celdas 16×16, bloques 2×2; 1 764 valores) captura bordes y formas; un histograma HSV de 8×8×8 (512 valores, normalizado) captura el color. Se estandarizan, se reducen a 256 componentes con PCA y se clasifican con un SVM de kernel RBF con pesos de clase balanceados. Las puntuaciones son <i>decision_function</i> del SVM, no probabilidades calibradas.</p>
+
+<h2>3. Proceso de desarrollo</h2>
+<ul>
+<li><b>Decisiones.</b> Incluir las clases de ausencia (<code>no_*</code>), necesarias para detectar incumplimientos; no filtrar recortes por tamaño (el 38 % de <code>no_helmet</code> mide menos de 24 px de lado menor); rellenar en vez de estirar para no deformar chalecos y botas.</li>
+<li><b>Dificultad 1: costo.</b> Con HOG de celdas 8×8 (8 612 valores) un solo ajuste del SVM tardó 339 s, la rejilla de la guía habría tomado más de 9 horas y el modelo pesaría unos 480 MB (GitHub admite 100 MB por archivo). Se midieron alternativas en un pliegue: HOG 16×16 + PCA 256 dio el mejor macro-F1 (0,792), ajuste de 7 s y modelo de 9,3 MB.</li>
+<li><b>Corrección 2: rejilla.</b> La primera validación cruzada dejó el mejor <code>C</code> en el borde de la rejilla y tiempos inflados por exceso de hilos; se repitió con rejillas más amplias y un hilo por proceso. Los resultados no cambiaron.</li>
+<li><b>Corrección 3: guía.</b> El código base de la guía del equipo pasaba una tabla donde esperaba una ruta y usaba <code>cv=3</code> aleatorio (fuga entre recortes de una misma foto); se reescribió con validación agrupada.</li>
+<li><b>Experimentos.</b> Cinco combinaciones de características y clasificadores (tabla de resultados) más una línea base trivial (clase más frecuente, macro-F1 0,034).</li>
+<li><b>Contribuciones individuales:</b> <span class="pend">[completar: qué hizo y qué verificó cada integrante, con enlaces a commits/PR]</span></li>
+<li><b>Uso y verificación de LLMs.</b> El código fue generado con Claude Code (Anthropic) a partir de la guía del equipo. Se verificó ejecutando todo (21 pruebas automáticas, una de ellas de mutación), contrastando cifras con la documentación del dataset y con cuentas independientes, y corrigiendo los errores listados arriba. Detalle y registro por integrante en <code>docs/llm_usage.md</code>.</li>
+</ul>
+
+<h2>4. Resultados</h2>
+<p><b>Validación cruzada agrupada en entrenamiento</b> (macro-F1, media ± desviación en 5 pliegues):</p>
+<table><tr><th>#</th><th>Características</th><th>Clasificador</th><th>macro-F1</th></tr>
+<tr><td>1</td><td>HOG</td><td>SVM lineal</td><td>0,622 ± 0,013</td></tr>
+<tr><td>2</td><td>HOG</td><td>SVM RBF</td><td>0,703 ± 0,017</td></tr>
+<tr><td>3</td><td>HSV</td><td>SVM RBF</td><td>0,599 ± 0,018</td></tr>
+<tr><td><b>4</b></td><td><b>HOG + HSV</b></td><td><b>SVM RBF</b></td><td><b>0,781 ± 0,009</b></td></tr>
+<tr><td>5</td><td>HOG + HSV</td><td>Random Forest</td><td>0,693 ± 0,020</td></tr></table>
+<p>La combinación de forma y color supera a cada una por separado y el kernel RBF al lineal y al bosque aleatorio. Se eligió el experimento 4.</p>
+<p><b>Prueba (2 407 recortes, evaluada una sola vez): accuracy 0,796, macro-F1 0,774</b> (coherente con la validación cruzada, 0,781).</p>
+<table><tr><th>Clase</th><th>Precisión</th><th>Recall</th><th>F1</th><th>Ejemplos</th><th>Clase</th><th>Precisión</th><th>Recall</th><th>F1</th><th>Ejemplos</th></tr>
+<tr><td>helmet</td><td>0,872</td><td>0,884</td><td>0,878</td><td>294</td><td>no_helmet</td><td>0,737</td><td>0,687</td><td>0,711</td><td>179</td></tr>
+<tr><td>vest</td><td>0,907</td><td>0,941</td><td>0,924</td><td>340</td><td>no_vest</td><td>0,911</td><td>0,554</td><td>0,689</td><td>130</td></tr>
+<tr><td>boots</td><td>0,791</td><td>0,865</td><td>0,826</td><td>481</td><td>no_boots</td><td>0,779</td><td>0,573</td><td>0,660</td><td>178</td></tr>
+<tr><td>gloves</td><td>0,688</td><td>0,811</td><td>0,745</td><td>381</td><td>no_gloves</td><td>0,639</td><td>0,611</td><td>0,625</td><td>203</td></tr>
+<tr><td>goggles</td><td>0,925</td><td>0,971</td><td>0,947</td><td>139</td><td>no_goggle</td><td>0,844</td><td>0,659</td><td>0,740</td><td>82</td></tr></table>
+<div class="fig"><img src="../results/figures/confusion_matrix.png" style="width:62%"><br>Figura 1. Matriz de confusión en prueba (todas las clases).</div>
+<p><b>Análisis de errores</b> (muestra de 24 errores de los 492; <code>results/figures/examples_errors.png</code>). Las confusiones más frecuentes son <code>no_boots→boots</code> (55), <code>no_gloves→gloves</code> (40), <code>no_vest→gloves</code> (27) y <code>gloves→no_gloves</code> (26). Los recalls más bajos son los de las clases de ausencia (0,55–0,69). Causas observadas: (a) <b>resolución</b>: muchos recortes son diminutos y pixelados y HOG no encuentra detalle; (b) <b>ambigüedad</b> entre prenda y su ausencia: un calzado casual etiquetado <code>no_boots</code> se parece a una bota, y una mano con guante claro a una mano desnuda; (c) <b>iluminación y color</b>: calzado y ropa negros sin textura útil; (d) <b>etiquetas discutibles</b>, p. ej. un rostro con gafas etiquetado <code>no_helmet</code> (no se verificó la anotación); (e) <b>desbalance</b>: <code>no_goggle</code> tiene pocos ejemplos y recall 0,66.</p>
+
+<h2>5. Conclusiones</h2>
+<ul>
+<li>HOG + HSV + SVM RBF alcanza un macro-F1 de 0,774 en prueba, muy por encima de la línea base (0,034) y de usar solo forma (0,703) o solo color (0,599) en validación cruzada.</li>
+<li>Las clases de ausencia son las más difíciles, justamente las más útiles para la inspección; con más datos o mejor resolución probablemente mejoren.</li>
+<li><b>Limitaciones:</b> recortes ya delimitados; muchos de baja resolución; no se buscaron casi-duplicados entre particiones (el dataset mezcla imágenes capturadas y generadas); análisis de errores sobre una muestra; la calidad de las anotaciones no se verificó.</li>
+<li><b>Integración con video (Examen 3):</b> habrá que localizar a las personas y sus zonas automáticamente; el SVM se entrenó con cajas ajustadas, así que se espera una caída de desempeño por la localización que habrá que medir y separar del error del clasificador. Se medirá también el tiempo de procesamiento.</li>
+</ul>
+
+<h2 class="sp">6. Referencias y enlaces</h2>
+<ul>
+<li>Repositorio: <span class="pend">[URL]</span> · versión <code>examen-2</code> · Video: <span class="pend">[URL YouTube no listado]</span></li>
+<li>Ultralytics Construction-PPE Dataset, Ultralytics team, noviembre 2026, CC BY 4.0. https://docs.ultralytics.com/datasets/detect/construction-ppe</li>
+<li>scikit-image, HOG: https://scikit-image.org/docs/stable/api/skimage.feature.html · scikit-learn, <code>SVC</code>: https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html · <code>GroupKFold</code>: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html · <code>f1_score</code>: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html</li>
+<li>Herramientas: Python 3.13, OpenCV 4.13, scikit-learn 1.5.2, scikit-image 0.26, NumPy 2.4.4; Claude Code (Anthropic) como asistente de programación.</li>
+</ul>
+</body></html>
