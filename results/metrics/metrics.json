@@ -1,0 +1,6 @@
+{
+  "experiment": "4_HOG+HSV_RBF",
+  "n_test": 2407,
+  "accuracy": 0.7955961778147072,
+  "macro_f1": 0.774464573577682
+}
