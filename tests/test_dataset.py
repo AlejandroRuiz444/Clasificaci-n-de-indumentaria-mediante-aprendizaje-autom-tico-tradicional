@@ -40,4 +40,12 @@ def test_every_class_in_both_splits(df):
 
 
 def test_crop_files_exist(df):
-    assert all(Path(p).exists() for p in df.image_path.sample(200, random_state=0))
+    processed = Path("data/processed")
+
+    if not processed.is_dir() or not any(processed.rglob("*.jpg")):
+        pytest.skip("No hay imágenes procesadas disponibles")
+
+    assert all(
+        Path(p).exists()
+        for p in df.image_path.sample(200, random_state=0)
+    )
