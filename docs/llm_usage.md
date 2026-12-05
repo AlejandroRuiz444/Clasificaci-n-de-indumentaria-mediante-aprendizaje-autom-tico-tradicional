@@ -29,7 +29,7 @@ Herramienta: **Claude Code** (Anthropic, modelo Claude Sonnet 5.5) dentro de VS 
 | 1 | a confirmar | a confirmar |
 | 2 | a confirmar | a confirmar |
 | 3 | a confirmar | a confirmar |
-| 4 | a confirmar | a confirmar |
+| 4 (@juanjose-gh) | Copió los 9 archivos del módulo (evaluate, predict, test_model y resultados) con ayuda de Claude Code (Claude Opus 5.5) y revisó las figuras de `results/figures/`. El asistente ejecutó `pytest tests/test_model.py -q` (5 dic 2026): en el repo del equipo da **ERROR de importación** (`No module named 'src.dataset'`, faltan los PR 1 y 2); en la copia local del coordinador, con datos y modelo, **2 passed** | Sin cambios al código. Pidió al asistente que explicara el código, por qué el test se evalúa una sola vez y cómo analizar los errores de `examples_errors.png` |
 | 5 | a confirmar | a confirmar |
 | 6 | a confirmar | a confirmar |
 
