@@ -57,6 +57,21 @@ Un solo pliegue: las diferencias de ~0,001 son ruido; lo claro es el tiempo y el
 
 Se hicieron dos corridas. La primera (`cv_experiments_run1_rejilla_estrecha.json`) dejó el mejor `C` en el borde de la rejilla en varios experimentos; se repitió con rejillas más amplias (`C` hasta 1000, RF hasta 10 hojas mínimas) y un hilo de BLAS por proceso. **Los resultados y los parámetros óptimos fueron idénticos** y en la segunda ya ningún óptimo queda en el borde (`params_en_borde` vacío en `cv_experiments.json`). Los tiempos de ajuste de la primera corrida (~110–325 s) no son representativos: 15 procesos con varios hilos cada uno se estorbaban.
 
+### Repetición de los experimentos en otro computador (5 dic 2026, Harrison Quitumbo)
+Para comprobar que estos resultados no dependen del computador donde se hicieron, se volvieron a correr los 5 experimentos (`python -m src.train cv`) en un computador distinto, con los mismos datos ya preparados del equipo. Tardó 24 minutos.
+
+| # | Experimento | Resultado original | Resultado repetido | ¿Eligió los mismos ajustes? |
+|---|---|---|---|---|
+| 1 | Forma (HOG) + SVM lineal | 0,622 | 0,622 | Sí |
+| 2 | Forma (HOG) + SVM RBF | 0,703 | 0,707 | Casi: aquí eligió C = 10 en vez de C = 100 |
+| 3 | Color (HSV) + SVM RBF | 0,599 | 0,599 | Sí |
+| 4 | **Forma + color + SVM RBF** | **0,781** | **0,783** | **Sí** |
+| 5 | Forma + color + Random Forest | 0,693 | 0,695 | Sí |
+
+**Qué significa:** las cifras cambian menos de 0,005 y el orden de los experimentos es el mismo. El ganador vuelve a ser el experimento 4, con los mismos ajustes, así que la elección del modelo final se sostiene.
+
+**Diferencias que hay que tener en cuenta:** este computador usa versiones más nuevas de las herramientas (Python 3.14 y scikit-learn 1.9.1, en lugar de Python 3.13 y scikit-learn 1.5.2). Lo más probable es que las pequeñas diferencias vengan de ahí, pero no se comprobó. Solo se repitió el paso de los experimentos: el modelo final, `svm_ppe.joblib`, no se volvió a entrenar, y se usó el archivo de características que preparó el equipo, sin calcularlo de nuevo.
+
 ### Evaluación en test (una sola vez, modelo del experimento 4)
 accuracy 0,796 · macro-F1 0,774 (validación cruzada: 0,781; sin señales de sobreajuste). Detalle por clase en `README.md` y `results/metrics/`.
 
