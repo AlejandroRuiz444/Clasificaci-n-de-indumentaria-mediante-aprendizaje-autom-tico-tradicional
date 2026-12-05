@@ -1,0 +1,16 @@
+numpy==2.4.4
+pandas==3.0.2
+opencv-python==4.13.0.92
+scikit-image==0.26.0
+scikit-learn==1.5.2
+matplotlib==3.11.0
+joblib==1.5.3
+PyYAML==6.0.3
+Pillow==12.3.0
+pytest==9.0.2
+onnxruntime==1.25.1
+
+# Examen 3 v2 (poses y plataforma)
+onnxruntime==1.25.1
+rtmlib==0.0.16   # instalar con: pip install --no-deps rtmlib==0.0.16 (su dependencia opencv-contrib no hace falta)
+streamlit==1.58.0

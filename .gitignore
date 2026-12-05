@@ -1,0 +1,9 @@
+.venv/
+data/*
+!data/splits/
+*.zip
+__pycache__/
+*.pyc
+.pytest_cache/
+models/detector/*.onnx
+models/detector/yolox_zoo.py
