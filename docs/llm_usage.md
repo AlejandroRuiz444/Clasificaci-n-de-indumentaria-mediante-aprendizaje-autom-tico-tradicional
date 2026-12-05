@@ -28,7 +28,7 @@ Herramienta: **Claude Code** (Anthropic, modelo Claude Sonnet 5.5) dentro de VS 
 |---|---|---|
 | 1 | a confirmar | a confirmar |
 | 2 | a confirmar | a confirmar |
-| 3 | a confirmar | a confirmar |
+| 3 · Harrison Quitumbo Sánchez (@harrysanchez2204-netizen), entrenamiento | Revisado con ayuda de Claude Code (Claude Opus 5.5) el 5 dic 2026. Se leyeron `src/train.py`, `docs/experiments.md` y los dos `scripts/exp_*.py`. Se ejecutó solo `import src.train` (sin error). **No se reentrenó** (exige los datos y ~40 min). Se comprobó que `cv_experiments.json` coincide con la tabla de `docs/experiments.md` (macro-F1, desviación y parámetros de los 5 experimentos) y que `models/svm_ppe.joblib` guarda el experimento `4_HOG+HSV_RBF` con las 10 clases (10,2 MB). Cargar el modelo completo requiere scikit-learn 1.5.2: con 1.9.1 (Python 3.14) aparece `InconsistentVersionWarning` y falla al mostrarlo | No se cambió código. Se le pidió a la IA revisar el módulo, explicar GroupKFold y la selección de parámetros solo con train, y preparar la rama `modulo/train` |
 | 4 | a confirmar | a confirmar |
 | 5 | a confirmar | a confirmar |
 | 6 | a confirmar | a confirmar |
