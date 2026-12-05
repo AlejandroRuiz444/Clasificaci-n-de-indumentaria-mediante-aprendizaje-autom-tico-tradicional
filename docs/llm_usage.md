@@ -25,13 +25,13 @@ Herramienta: **Claude Code** (Anthropic, modelo Claude Sonnet 5.5) dentro de VS 
 
 ## Registro por integrante (a confirmar por cada uno)
 | Integrante | ¿Revisó y ejecutó el código de su módulo? | ¿Qué cambió o preguntó? |
-|---|-------------------------------------------|---|
-| 1 | a confirmar                               | a confirmar |
-| 2 · Emmanuel Parra Ocampo (@ZXemmp), características | Leí el código del módulo y lo entendí . Las 10 pruebas del módulo pasaron   |
-| 3 | a confirmar                               | a confirmar |
-| 4 | a confirmar                               | a confirmar |
-| 5 | a confirmar                               | a confirmar |
-| 6 | a confirmar                               | a confirmar |
+|---|---|---|
+| 1 - Juan Sebastián Atis (@juanatis) | Revisión asistida del módulo de dataset y partición. Ejecución local de las cinco pruebas con pytest: 5 passed en 0.70 s. | Se utilizó ChatGPT como apoyo para configurar el entorno, comprender el código, verificar la separación de los datos y comprobar la existencia de los recortes. Se solucionó el bloqueo de PowerShell y se verificó el funcionamiento con OpenCV 5.1.0. No se modificó el código fuente original ni se regeneraron los recortes. |
+| 2 · Emmanuel Parra Ocampo (@ZXemmp), características | Leí el código del módulo y lo entendí con ayuda de la IA. Las 10 pruebas del módulo pasaron en el computador de Harrison; yo no las corrí en el mío. | No cambié el código. Le pedí a la IA que me explicara qué hace cada parte del módulo y cómo subirlo. |
+| 3 | a confirmar | a confirmar |
+| 4 | a confirmar | a confirmar |
+| 5 | a confirmar | a confirmar |
+| 6 | a confirmar | a confirmar |
 
 ## Añadido en la v2 del Examen 3 (4 dic 2026)
 - Se pidió a la IA resolver tres fallos de la v1 (pies, personas sin detectar, zonas fijas). Buscó soluciones existentes: `rtmlib` (RTMPose, Apache-2.0) para las poses; clonó `AkshitGajera/PPE-Classification` y comprobó que solo trae un notebook con una CNN, sin código reutilizable. El código nuevo (`src/pose.py`, `zones_pose.py`, `eval_auto.py`, `app.py`, scripts) lo escribió la IA.
