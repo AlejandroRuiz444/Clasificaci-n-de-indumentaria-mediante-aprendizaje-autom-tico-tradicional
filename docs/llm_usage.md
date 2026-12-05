@@ -26,7 +26,7 @@ Herramienta: **Claude Code** (Anthropic, modelo Claude Sonnet 5.5) dentro de VS 
 ## Registro por integrante (a confirmar por cada uno)
 | Integrante | ¿Revisó y ejecutó el código de su módulo? | ¿Qué cambió o preguntó? |
 |---|---|---|
-| 1 | a confirmar | a confirmar |
+| 1 - Juan Sebastián Atis (@juanatis) | Revisión asistida del módulo de dataset y partición. Ejecución local de las cinco pruebas con pytest: 5 passed en 0.70 s. | Se utilizó ChatGPT como apoyo para configurar el entorno, comprender el código, verificar la separación de los datos y comprobar la existencia de los recortes. Se solucionó el bloqueo de PowerShell y se verificó el funcionamiento con OpenCV 5.1.0. No se modificó el código fuente original ni se regeneraron los recortes. |
 | 2 | a confirmar | a confirmar |
 | 3 | a confirmar | a confirmar |
 | 4 | a confirmar | a confirmar |
