@@ -1,6 +1,10 @@
 # Experimentos y mediciones
 
-Todo lo de esta página se obtuvo ejecutando el código del repo el 3 dic 2026. Nada se ha evaluado todavía sobre el test (`val` oficial).
+Los números de esta página salen de correr el código del proyecto entre el 3 y el 5 de diciembre de 2026.
+
+Lo que corresponde a este módulo va desde "Datos" hasta "Repetición de los experimentos en otro computador". Para todo eso usamos solo las imágenes de entrenamiento. Las imágenes de prueba no se tocaron.
+
+Lo que sigue después (la prueba final, el análisis de errores y lo del Examen 3) es de otros compañeros. Lo dejamos aquí para no perderlo, pero algunos archivos que se nombran ahí todavía no están en el repositorio. Van a llegar cuando cada uno suba su parte.
 
 ## Datos (E2-3, E2-4)
 - Dataset: Ultralytics Construction-PPE, CC BY 4.0. 800 imágenes `train`, 200 `val`; 14 863 cajas (conteos por clase en `dataset_counts.md`).
@@ -57,6 +61,8 @@ Un solo pliegue: las diferencias de ~0,001 son ruido; lo claro es el tiempo y el
 
 Se hicieron dos corridas. La primera (`cv_experiments_run1_rejilla_estrecha.json`) dejó el mejor `C` en el borde de la rejilla en varios experimentos; se repitió con rejillas más amplias (`C` hasta 1000, RF hasta 10 hojas mínimas) y un hilo de BLAS por proceso. **Los resultados y los parámetros óptimos fueron idénticos** y en la segunda ya ningún óptimo queda en el borde (`params_en_borde` vacío en `cv_experiments.json`). Los tiempos de ajuste de la primera corrida (~110–325 s) no son representativos: 15 procesos con varios hilos cada uno se estorbaban.
 
+**Algo que nos hizo notar Juan José en la revisión:** los valores de γ que probamos se sacaron mirando todas las imágenes de entrenamiento al tiempo, y no cada grupo por separado. Como ese cálculo no sabe qué prenda es cada imagen, creemos que casi no cambia los resultados, pero no lo medimos. Las imágenes de prueba no se usaron para esto.
+
 ### Repetición de los experimentos en otro computador (5 dic 2026, Harrison Quitumbo)
 Para comprobar que estos resultados no dependen del computador donde se hicieron, se volvieron a correr los 5 experimentos (`python -m src.train cv`) en un computador distinto, con los mismos datos ya preparados del equipo. Tardó 24 minutos.
 
@@ -73,7 +79,9 @@ Para comprobar que estos resultados no dependen del computador donde se hicieron
 **Diferencias que hay que tener en cuenta:** este computador usa versiones más nuevas de las herramientas (Python 3.14 y scikit-learn 1.9.1, en lugar de Python 3.13 y scikit-learn 1.5.2). Lo más probable es que las pequeñas diferencias vengan de ahí, pero no se comprobó. Solo se repitió el paso de los experimentos: el modelo final, `svm_ppe.joblib`, no se volvió a entrenar, y se usó el archivo de características que preparó el equipo, sin calcularlo de nuevo.
 
 ### Evaluación en test (una sola vez, modelo del experimento 4)
-accuracy 0,796 · macro-F1 0,774 (validación cruzada: 0,781; sin señales de sobreajuste). Detalle por clase en `README.md` y `results/metrics/`.
+> Esta parte y la siguiente son del módulo de Juan José (evaluación, PR #4). Los resultados por prenda y las imágenes de aciertos y errores llegan con su PR.
+
+accuracy 0,796 · macro-F1 0,774 (validación cruzada: 0,781; sin señales de sobreajuste).
 
 Confusiones más frecuentes en test: `no_boots`→`boots` (55), `no_gloves`→`gloves` (40), `no_vest`→`gloves` (27), `gloves`→`no_gloves` (26), `no_helmet`→`gloves` (20), `boots`→`no_boots` (19).
 
@@ -86,8 +94,10 @@ Confusiones más frecuentes en test: `no_boots`→`boots` (55), `no_gloves`→`g
 Es una muestra de 24 errores, no un análisis exhaustivo de los 492.
 
 ### Examen 3: validación del detector y comparación
+> Esta parte y la siguiente son del Examen 3 (módulos 5 y 6). Los archivos que se nombran aquí todavía no están en el repositorio; llegan cuando se suban esos módulos.
+
 - YOLOX contra las cajas `Person` anotadas en 60 imágenes `val` (IoU ≥ 0,5; `scripts/val_detector_personas.py`): 203 de 258 personas encontradas (recall 0,79), 9 falsos positivos (precisión 0,96).
-- Comparación completa (`python -m src.compare`): ver `README.md` y `results/metrics/compare.json`. ROI manuales macro-F1 0,875; automáticas 0,634 (0,671 solo con persona detectada).
+- Comparación completa (`python -m src.compare`): ver `results/metrics/compare.json`. ROI manuales macro-F1 0,875; automáticas 0,634 (0,671 solo con persona detectada).
 - Por zona (cobertura mediana de la zona sobre la caja anotada / IoU mediano): cabeza 0,58 / 0,39, torso 0,83 / 0,68, pies 0,77 / 0,20. F1 por clase con ROI automáticas: vest 0,92, no_vest 0,81, helmet 0,70, no_helmet 0,55, boots 0,45, no_boots 0,37; con ROI manuales: 0,96, 0,88, 0,93, 0,88, 0,91, 0,70.
 
 ## Examen 3 v2: experimentos en DEV (150 imágenes de train, n = 1 186 casos)

@@ -96,6 +96,9 @@ def fit_final(name):
     X, y, _ = load_train()
     cols, kind = EXPERIMENTS[name]
     params = json.loads(Path("results/metrics/cv_experiments.json").read_text())[name]["best_params"]
+    # El JSON guarda todo como decimal (3.0); el Random Forest exige un número entero de ejemplos por hoja
+    if "clf__min_samples_leaf" in params:
+        params["clf__min_samples_leaf"] = int(params["clf__min_samples_leaf"])
     m = pipe(kind).set_params(**params).fit(X[:, cols], y)
     Path("models").mkdir(exist_ok=True)
     joblib.dump({"model": m, "experiment": name, "ppc": PPC, "cols": (cols.start, cols.stop), "classes": list(m.classes_)},
